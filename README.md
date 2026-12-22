@@ -1,5 +1,7 @@
 # KitobShop API (NestJS)
 
+[![CI](https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/workflows/ci.yml)
+
 REST API книжного магазина KitobShop: категории, книги, заказы и **отзывы о книгах (Review)**.
 
 - GitHub: **https://github.com/iamthebestsigmalox-afk/kitobshop-api**

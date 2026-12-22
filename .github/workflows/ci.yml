@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
-    name: Tests (Jest) + build
+  pipeline:
+    name: KitobShop pipeline (install → test → lint → build)
     runs-on: ubuntu-latest
 
     steps:
@@ -25,8 +25,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests
+      - name: Test
         run: npm test -- --no-color
+
+      - name: Lint
+        run: npm run lint
 
       - name: Build
         run: npm run build
