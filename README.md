@@ -129,6 +129,75 @@ ADMIN_TOKEN=my-admin-token USER_TOKEN=my-user-token npm run start:prod
 
 ![npm test — зелёный: 9 passed, включая applyCoupon](docs/screenshots/06-coupon-green.png)
 
+## Домашнее задание урока 12 — красная лента CI/CD → зелёная (GitHub Actions + Copilot)
+
+### Pipeline (GitHub Actions)
+
+Workflow лежит в `.github/workflows/ci.yml`: запускается на `push` в `main` и `pull_request`, ставит Node.js 20, выполняет `npm ci`, `npm test -- --no-color` и `npm run build`.
+
+- Репозиторий: **https://github.com/iamthebestsigmalox-afk/kitobshop-api**
+- Первый зелёный запуск (workflow добавлен): https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51139390151
+
+### 1–2. Красный run и разбор журнала
+
+В коммите `a37a3f3` специально сломал расчёт в сервисе: в `src/delivery/delivery.ts` в строке 10 заменил `total >= FREE_DELIVERY_FROM` на `total > FREE_DELIVERY_FROM`. Push → workflow **CI** упал на шаге **Run unit tests** (job «Tests (Jest) + build», exit code 1).
+
+- Красный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51139572183**
+
+Выписка из журнала (job `157931386479`, шаг «Run unit tests»):
+
+```text
+FAIL src/delivery/delivery.spec.ts
+  deliveryFee › ровно 100 000 — доставка бесплатно (граница)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 15000
+
+       8 |   it('ровно 100 000 — доставка бесплатно (граница)', () => {
+    >  9 |     expect(deliveryFee(100000)).toBe(0);
+         |                                 ^
+      10 |   });
+
+      at Object.<anonymous> (delivery/delivery.spec.ts:9:33)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 8 passed, 9 total
+```
+
+Итог разбора:
+- **файл:** `src/delivery/delivery.spec.ts` (упавший тест), **строка 9**: `expect(deliveryFee(100000)).toBe(0);`
+- **ожидалось / получено:** `Expected: 0` / `Received: 15000`
+- **причина:** в `src/delivery/delivery.ts`, строка 10: `if (total > FREE_DELIVERY_FROM) return 0;` — строгое `>` не срабатывает при `total = 100000`, поэтому функция возвращает `15000` вместо `0`.
+
+### 3–4. Точный запрос к Copilot и решение
+
+Запрос к Copilot:
+
+```text
+В CI упал тест Jest. Данные из журнала:
+FAIL src/delivery/delivery.spec.ts
+тест: deliveryFee › «ровно 100 000 — доставка бесплатно (граница)»
+файл: src/delivery/delivery.spec.ts, строка 9: expect(deliveryFee(100000)).toBe(0);
+Expected: 0
+Received: 15000
+Код: src/delivery/delivery.ts, строка 10: if (total > FREE_DELIVERY_FROM) return 0; (DELIVERY_FEE = 15000, FREE_DELIVERY_FROM = 100000).
+Предложи минимальное исправление, которое вернёт 0 для заказа ровно на 100 000 и не изменит поведение для 150 000 и 99 000.
+```
+
+Предложение Copilot:
+
+> В `src/delivery/delivery.ts`, строка 10, замените строгое сравнение `if (total > FREE_DELIVERY_FROM)` на нестрогое `if (total >= FREE_DELIVERY_FROM)`. Тогда при `total = 100000` условие истинно и функция вернёт `0`; для `150000` результат останется `0`, для `99000` — `15000`.
+
+Решение: **принято**. Предложение совпадает с причиной из журнала: `>` отсекал ровно границу `100000`, а `>=` делает `Expected: 0` для `deliveryFee(100000)`; остальные тесты (`150000 → 0`, `99000 → 15000`) не затрагиваются.
+
+### 5. Зелёный run
+
+Исправление внесено в коммит `9534009` (`fix(delivery): restore >= boundary so 100000 gets free delivery (green pipeline)`). После push workflow **CI** снова прошёл полностью: `npm ci` → `npm test` (2 suites, 9 tests passed) → `npm run build`.
+
+- Зелёный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51139836229**
+
 ## Промпты, которые я писал агенту
 
 ### Промпт 1 — план (составляю сам)
