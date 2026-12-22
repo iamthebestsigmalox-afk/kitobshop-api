@@ -86,6 +86,31 @@ ADMIN_TOKEN=my-admin-token USER_TOKEN=my-user-token npm run start:prod
 
    ![DELETE /review администратором — 200](docs/screenshots/03-delete-review-200-admin.png)
 
+## Домашнее задание урока 5 — unit-тесты доставки (Jest)
+
+Реализована функция `deliveryFee(total)` в `src/delivery/delivery.ts`:
+
+- `total >= 100 000` → доставка **0**;
+- `total < 100 000` → доставка **15 000**.
+
+В `src/delivery/delivery.spec.ts` — три теста (`it`), в каждом есть `expect`:
+
+1. `150 000 — доставка бесплатно` → `0`;
+2. `ровно 100 000 — доставка бесплатно (граница)` → `0`;
+3. `99 000 — доставка 15 000` → `15000`.
+
+Запуск тестов: `npm test` (Jest + ts-jest настроены в `package.json`, каталог `devDependencies`).
+
+Проверка красного → зелёного:
+
+- На шаге 3 эталон в тесте на границу был специально записан неверно (`toBe(15000)` вместо `toBe(0)`) — `npm test` стал красным с `Expected: 15000` / `Received: 0`:
+
+  ![npm test — красный: Expected 15000 / Received 0](docs/screenshots/04-delivery-red.png)
+
+- После исправления эталона (`toBe(0)`) — `3 passed, 3 total`:
+
+  ![npm test — зелёный: 3 passed](docs/screenshots/05-delivery-green.png)
+
 ## Промпты, которые я писал агенту
 
 ### Промпт 1 — план (составляю сам)
