@@ -200,6 +200,55 @@ Received: 15000
 
 - Зелёный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51139836229**
 
+## Домашнее задание урока 11 — настоящая лента CI (install → test → lint → build) и status badge
+
+### Что настроено
+
+- ESLint добавлен в проект: `.eslintrc.js` (`@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`, `eslint:recommended` + `plugin:@typescript-eslint/recommended`) и скрипт `"lint": "eslint \"src/**/*.ts\""` в `package.json`.
+- Workflow `.github/workflows/ci.yml`, job **KitobShop pipeline (install → test → lint → build)**, 4 шага строго по порядку:
+  1. **Install dependencies** — `npm ci`
+  2. **Test** — `npm test -- --no-color`
+  3. **Lint** — `npm run lint`
+  4. **Build** — `npm run build`
+
+### Status badge (табло) в README
+
+В самом верху README:
+
+```markdown
+[![CI](https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/workflows/ci.yml)
+```
+
+### Красный run (lint упал, Build пропущен)
+
+В коммите `a632dbb` специально добавлена неиспользуемая переменная в `src/delivery/delivery.ts`:
+
+```ts
+const unusedLintVariable = 'demo red pipeline';
+```
+
+- Красный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51141652212**
+- Шаги job'а: Install dependencies → success, Test → success (9 passed), **Lint → failure**, **Build → skipped**.
+- Выписка из журнала шага **Lint**:
+
+```text
+> kitobshop-api@1.0.0 lint
+> eslint "src/**/*.ts"
+
+C:\...\src\delivery\delivery.ts
+  11:9  error  'unusedLintVariable' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+##[error]Process completed with exit code 1.
+```
+
+### Зелёный run (всё исправлено)
+
+В коммите `d187ab8` неиспользуемая переменная удалена — lint снова чистый, и все 4 шага проходят:
+
+- Зелёный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51141829993**
+- Шаги job'а: Install dependencies → success, Test → success, **Lint → success**, **Build → success**.
+
 ## Промпты, которые я писал агенту
 
 ### Промпт 1 — план (составляю сам)
