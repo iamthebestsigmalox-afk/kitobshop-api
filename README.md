@@ -1,0 +1,136 @@
+# KitobShop API (NestJS)
+
+REST API книжного магазина KitobShop: категории, книги, заказы и **отзывы о книгах (Review)**.
+
+- GitHub: **https://github.com/iamthebestsigmalox-afk/kitobshop-api**
+- Swagger UI: **http://localhost:3000/docs**
+- API: `http://localhost:3000/api/v1`
+
+## Запуск
+
+```bash
+npm install
+npm run build && npm run start:prod   # http://localhost:3000
+# или в режиме разработки
+npm run start:dev
+```
+
+Данные хранятся в `db.json` в корне проекта (JSON-хранилище `StoreService`).
+
+### Токены (Bearer)
+
+| Роль | Токен по умолчанию | Переменная окружения |
+|---|---|---|
+| **ADMIN** | `kitobshop-secret-token` | `ADMIN_TOKEN` |
+| **USER** (обычный вошедший пользователь) | `kitobshop-user-token` | `USER_TOKEN` |
+
+Заголовок: `Authorization: Bearer <token>`.
+Пример запуска со своими токенами:
+
+```bash
+ADMIN_TOKEN=my-admin-token USER_TOKEN=my-user-token npm run start:prod
+```
+
+В Swagger UI нажмите **Authorize**, введите токен без слова `Bearer` и выполняйте запросы.
+
+## Эндпоинты
+
+| Метод | Путь | Доступ | Описание |
+|---|---|---|---|
+| POST | `/category` | ADMIN | Добавить категорию `{name, description?}` |
+| GET | `/category` | 🌐 все | Категории |
+| POST | `/book` | ADMIN | Добавить книгу `{title, author, price, categoryId, stock?, description?, featured?}` |
+| GET | `/book` | 🌐 все | Все книги (`?categoryId=`, `?search=`) |
+| GET | `/book/featured` | 🌐 все | Топ-книги (`featured: true`) |
+| POST | `/order` | 🌐 все | Оформить заказ `{customerName, phone, address?, items:[{bookId, quantity}]}` |
+| GET | `/order` | ADMIN | Заказы |
+| **GET** | **`/review`** | **🌐 все** | **Список отзывов (`?bookId=`), в каждом отзыве объект `book`** |
+| **POST** | **`/review`** | **USER или ADMIN** | **Добавить отзыв `{text, rating, bookId}`** |
+| **DELETE** | **`/review/:id`** | **только ADMIN** | **Удалить отзыв** |
+
+Коды ответов для отзывов:
+
+- `POST /review` без токена → **401 Unauthorized**; с токеном USER/ADMIN → **201 Created**; несуществующая книга → 404; `rating` вне 1–5 → 400.
+- `DELETE /review/:id` без токена → **401**; с токеном USER → **403 Forbidden** («Недостаточно прав: требуется роль admin»); с токеном ADMIN → **200 OK** (возвращается удалённый отзыв); несуществующий id → 404.
+- `GET /review` → **200 OK** без авторизации.
+
+## Домашнее задание урока 4 — отзывы (Review)
+
+### Что сделано
+
+1. **Review: `text`, `rating` (1–5), связь с книгой `@ManyToOne`**
+   - Модель `Review` (`src/store/store.service.ts`): `id`, `text`, `rating` (целое 1–5), `bookId`, `createdAt`.
+   - Связь **ManyToOne: Review → Book**: много отзывов относятся к одной книге через `bookId` (`// @ManyToOne(() => Book)`), обратное разрешение — в `ReviewService.withBook()` каждый отзыв возвращается с объектом `book: { id, title, author }`.
+   - Валидация DTO (`src/review/dto/create-review.dto.ts`): `text` — непустая строка до 2000 символов, `rating` — целое `@Min(1) @Max(5)`, `bookId` — целое; существование книги проверяется в сервисе (404, если книги нет).
+2. **Роли на правильных дверях**
+   - `AuthGuard` проверяет Bearer-токен и определяет роль (`admin` / `user`), `RolesGuard` + декоратор `@Roles('admin')` ограничивают доступ.
+   - `GET /review` — публичный (без guard'ов).
+   - `POST /review` — `@UseGuards(AuthGuard)` — любой вошедший (USER или ADMIN).
+   - `DELETE /review/:id` — `@UseGuards(AuthGuard, RolesGuard)` + `@Roles('admin')` — только ADMIN.
+   - Существующие защищённые эндпоинты (`POST /category`, `POST /book`, `GET /order`) закреплены за ролью ADMIN.
+3. **Swagger** подключён в `src/main.ts`: `http://localhost:3000/docs`, схема Bearer (`addBearerAuth('bearer')`), описания ответов 201/400/401/403/404.
+4. **Три скриншота из Swagger** лежат в `docs/screenshots/` (см. ниже).
+5. **Промпты агенту** — в разделе ниже.
+
+### Скриншоты из Swagger
+
+1. `POST /review` **без токена → 401 Unauthorized**:
+
+   ![POST /review без токена — 401](docs/screenshots/01-post-review-401.png)
+
+2. `DELETE /review/2` с токеном обычного пользователя (**USER**) → **403 Forbidden**:
+
+   ![DELETE /review обычным пользователем — 403](docs/screenshots/02-delete-review-403.png)
+
+3. `DELETE /review/2` с токеном **ADMIN** → **200 OK**, в ответе удалённый отзыв со связанной книгой `book`:
+
+   ![DELETE /review администратором — 200](docs/screenshots/03-delete-review-200-admin.png)
+
+## Промпты, которые я писал агенту
+
+### Промпт 1 — план (составляю сам)
+
+> Ты — senior NestJS-разработчик. В проекте KitobShop API (NestJS 10, JSON-хранилище `StoreService`, без TypeORM) нужно добавить отзывы о книгах.
+> Сначала **не пиши код** — составь план:
+> 1. Модель `Review`: `text`, `rating` (целое 1–5), связь **ManyToOne Review → Book** (через `bookId`, в ответе — объект `book`).
+> 2. Эндпоинты: `GET /review` — открыт для всех; `POST /review` — для вошедших в систему; `DELETE /review/:id` — только для роли ADMIN.
+> 3. Как в существующей схеме `AuthGuard` (один Bearer-токен) добавить роли USER и ADMIN, не сломав `POST /category`, `POST /book`, `GET /order`.
+> 4. Подключить Swagger UI (`/docs`) с Bearer-авторизацией и описанием кодов ответов 201/400/401/403/404.
+> 5. Перечисли файлы, которые создадим/изменим, и шаги проверки через Swagger. Ничего не отправляй и не коммить без моего подтверждения.
+
+### Промпт 2 — реализация по плану
+
+> Реализуй план в проекте `kitobshop-nest`:
+> - Добавь в `StoreService` интерфейс `Review` (`id, text, rating, bookId, createdAt`) и обратную совместимость со старым `db.json` (массив `reviews`, `seq.review`).
+> - Создай `src/review/`: `review.module.ts`, `review.controller.ts`, `review.service.ts`, `dto/create-review.dto.ts` (class-validator: `text` непустой, `rating` 1–5, `bookId` целое; книга должна существовать — иначе 404).
+> - В `AuthGuard` распознавай `ADMIN_TOKEN` → роль `admin` и `USER_TOKEN` → роль `user`; нет токена — 401, неизвестный токен — 403. Добавь `@Roles()` и `RolesGuard`.
+> - `GET /review` — без guard'а; `POST /review` — `AuthGuard` (любая роль); `DELETE /review/:id` — `AuthGuard + RolesGuard` и `@Roles('admin')`, статус 200.
+> - Старые защищённые двери (`POST /category`, `POST /book`, `GET /order`) закрой ролью `admin`.
+> - Подключи `@nestjs/swagger` в `main.ts`: `/docs`, Bearer-auth, `@ApiOperation`/`@ApiResponse` для review на 201/400/401/403/404.
+> - Собери проект (`npm run build`) и покажи результат.
+
+### Промпт 3 — проверка сценариев в Swagger
+
+> Запусти сервер и проверь через Swagger UI `http://localhost:3000/docs`:
+> 1. `POST /review` без токена — должен быть **401**.
+> 2. Создай отзыв с токеном USER (`{ "text": "...", "rating": 4, "bookId": 1 }`) — **201**, в ответе `book`.
+> 3. `DELETE /review/:id` с токеном USER — **403**.
+> 4. `DELETE /review/:id` с токеном ADMIN — **200**, верни удалённую запись.
+> 5. `GET /review` без токена — **200**.
+> Сделай три скриншота: 401 на POST без токена, 403 на DELETE обычным пользователем, 200 на DELETE от ADMIN. Если какой-то статус не совпадает — не подгоняй ответ, а найди причину в коде и исправь.
+
+## Структура
+
+```
+src/
+  main.ts                     префикс api/v1, ValidationPipe, CORS, Swagger (/docs)
+  app.module.ts
+  auth/
+    auth.guard.ts             Bearer-токен → роль admin/user (401/403)
+    roles.decorator.ts        @Roles('admin')
+    roles.guard.ts            проверка роли (403 при нехватке прав)
+  store/store.service.ts      JSON-хранилище: Category, Book, Order, Review
+  category/  book/  order/    controller + service + dto + module
+  review/                     controller + service + dto + module (Review → Book ManyToOne)
+docs/screenshots/             3 скриншота Swagger (401, 403, 200)
+```

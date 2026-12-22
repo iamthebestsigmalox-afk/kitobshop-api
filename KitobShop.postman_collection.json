@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "KitobShop API",
+    "description": "Запросы идут по порядку сверху вниз: категория и книга сохраняют свои id в переменные коллекции, заказ их использует.\n\n🔒 — нужен Bearer-токен (переменная token), 🌐 — открытые.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "kitobshop-secret-token" },
+    { "key": "categoryId", "value": "" },
+    { "key": "bookId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "🔒 POST /category — Добавить категорию",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "const json = pm.response.json();",
+          "pm.test('есть id и name', () => { pm.expect(json.id).to.be.a('number'); pm.expect(json.name).to.be.a('string'); });",
+          "pm.collectionVariables.set('categoryId', json.id);"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Фантастика {{$randomInt}}\",\n  \"description\": \"Научная фантастика и фэнтези\"\n}" },
+        "url": { "raw": "{{baseUrl}}/category", "host": ["{{baseUrl}}"], "path": ["category"] }
+      }
+    },
+    {
+      "name": "🌐 GET /category — Категории",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('ответ — массив', () => pm.expect(pm.response.json()).to.be.an('array'));"
+        ] }
+      }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/category", "host": ["{{baseUrl}}"], "path": ["category"] }
+      }
+    },
+    {
+      "name": "🔒 POST /book — Добавить книгу",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "const json = pm.response.json();",
+          "pm.test('есть id и title', () => { pm.expect(json.id).to.be.a('number'); pm.expect(json.title).to.be.a('string'); });",
+          "pm.collectionVariables.set('bookId', json.id);"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Дюна\",\n  \"author\": \"Фрэнк Герберт\",\n  \"price\": 89000,\n  \"categoryId\": {{categoryId}},\n  \"stock\": 20,\n  \"description\": \"Классика научной фантастики\",\n  \"featured\": true\n}" },
+        "url": { "raw": "{{baseUrl}}/book", "host": ["{{baseUrl}}"], "path": ["book"] }
+      }
+    },
+    {
+      "name": "🌐 GET /book — Все книги",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('ответ — массив', () => pm.expect(pm.response.json()).to.be.an('array'));"
+        ] }
+      }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/book?categoryId={{categoryId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["book"],
+          "query": [
+            { "key": "categoryId", "value": "{{categoryId}}", "description": "фильтр по категории" },
+            { "key": "search", "value": "", "description": "поиск по названию/автору", "disabled": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "🌐 GET /book/featured — ⭐ Топ-книги",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('все книги featured', () => pm.response.json().forEach(b => pm.expect(b.featured).to.eql(true)));"
+        ] }
+      }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/book/featured", "host": ["{{baseUrl}}"], "path": ["book", "featured"] }
+      }
+    },
+    {
+      "name": "🌐 POST /order — Оформить заказ",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "const json = pm.response.json();",
+          "pm.test('есть id, total и статус new', () => { pm.expect(json.id).to.be.a('number'); pm.expect(json.total).to.be.a('number'); pm.expect(json.status).to.eql('new'); });"
+        ] }
+      }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Алишер\",\n  \"phone\": \"+998901234567\",\n  \"address\": \"Ташкент, ул. Навои 1\",\n  \"items\": [\n    { \"bookId\": {{bookId}}, \"quantity\": 2 }\n  ]\n}" },
+        "url": { "raw": "{{baseUrl}}/order", "host": ["{{baseUrl}}"], "path": ["order"] }
+      }
+    },
+    {
+      "name": "🔒 GET /order — Заказы",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('ответ — непустой массив', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+        ] }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/order", "host": ["{{baseUrl}}"], "path": ["order"] }
+      }
+    }
+  ]
+}
