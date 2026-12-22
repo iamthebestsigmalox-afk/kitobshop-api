@@ -111,6 +111,24 @@ ADMIN_TOKEN=my-admin-token USER_TOKEN=my-user-token npm run start:prod
 
   ![npm test — зелёный: 3 passed](docs/screenshots/05-delivery-green.png)
 
+## Домашнее задание урока 7 — граничные случаи и guard (applyCoupon)
+
+Реализована функция `applyCoupon(total, percent)` в `src/coupon/coupon.ts`:
+
+- Guard в начале функции: `percent < 0` или `percent > 100` → `throw`; `total` не число (строка, `NaN` и т.п.) → `throw`.
+- Скидка: `total - (total * percent) / 100` (с округлением до копеек).
+
+Тесты в `src/coupon/coupon.spec.ts`:
+
+- happy path: `applyCoupon(100000, 10)` → `90000`;
+- границы: `0%` → `100000`, `100%` → `0`;
+- за границами: `101` и `-1` → `toThrow()` (через `() => applyCoupon(...)`);
+- не число: `"ikki"` → `toThrow()`.
+
+Все тесты зелёные (`2 suites, 9 tests passed`):
+
+![npm test — зелёный: 9 passed, включая applyCoupon](docs/screenshots/06-coupon-green.png)
+
 ## Промпты, которые я писал агенту
 
 ### Промпт 1 — план (составляю сам)
