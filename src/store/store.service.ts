@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { Brand } from '../brand/brand.entity';
 
 export interface Category {
   id: number;
@@ -55,7 +56,8 @@ export interface Db {
   books: Book[];
   orders: Order[];
   reviews: Review[];
-  seq: { category: number; book: number; order: number; review: number };
+  brands: Brand[];
+  seq: { category: number; book: number; order: number; review: number; brand: number };
 }
 
 /** Простое хранилище в JSON-файле (db.json в корне проекта). */
@@ -67,7 +69,8 @@ export class StoreService {
     books: [],
     orders: [],
     reviews: [],
-    seq: { category: 0, book: 0, order: 0, review: 0 },
+    brands: [],
+    seq: { category: 0, book: 0, order: 0, review: 0, brand: 0 },
   };
 
   constructor() {
@@ -78,14 +81,16 @@ export class StoreService {
         /* битый файл — начинаем с пустой базы */
       }
     }
-    // Совместимость со старым db.json, созданным до появления отзывов
+    // Совместимость со старым db.json, созданным до появления отзывов и марок
     if (!Array.isArray(this.db.reviews)) this.db.reviews = [];
+    if (!Array.isArray(this.db.brands)) this.db.brands = [];
     const seq: Partial<Db['seq']> = this.db.seq || {};
     this.db.seq = {
       category: seq.category ?? 0,
       book: seq.book ?? 0,
       order: seq.order ?? 0,
       review: seq.review ?? 0,
+      brand: seq.brand ?? 0,
     };
   }
 

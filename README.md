@@ -249,6 +249,31 @@ C:\...\src\delivery\delivery.ts
 - Зелёный run: **https://github.com/iamthebestsigmalox-afk/kitobshop-api/actions/runs/51141829993**
 - Шаги job'а: Install dependencies → success, Test → success, **Lint → success**, **Build → success**.
 
+## Домашнее задание урока 3 — ресурс Brand (марка автомобиля)
+
+Ресурс добавлен «теми же 6 шагами»: Entity → DTO → DTO для редактирования → Service → Controller → Module + `AppModule`.
+
+| Шаг | Файл | Что внутри |
+|---|---|---|
+| 1. Entity | `src/brand/brand.entity.ts` | `Brand extends BaseEntity`: `name: string`, `country: string` |
+| 2. Create DTO | `src/brand/dto/create-brand.dto.ts` | у `name` и `country` — `@IsString()` и `@IsNotEmpty()` |
+| 3. Update DTO | `src/brand/dto/update-brand.dto.ts` | `UpdateBrandDto extends PartialType(CreateBrandDto)` |
+| 4. Service | `src/brand/brand.service.ts` | `BrandService extends BaseService<Brand, CreateBrandDto, UpdateBrandDto>` |
+| 5. Controller | `src/brand/brand.controller.ts` | 4 двери: `GET /brand`, `GET /brand/:id`, `POST /brand`, `PATCH /brand/:id`, `DELETE /brand/:id` |
+| 6. Module | `src/brand/brand.module.ts`, `src/app.module.ts` | `BrandModule` подключён в `imports` у `AppModule` |
+
+Базовые классы: `src/common/base.entity.ts` (`BaseEntity`: `id`, `createdAt`, `updatedAt`) и `src/common/base.service.ts` (`BaseService` с готовыми `findAll`, `findOne`, `create`, `update`, `remove`). Коллекция `brands` добавлена в `StoreService` (`db.json`).
+
+### Скриншоты из Swagger (`http://localhost:3000/docs`)
+
+- `POST /api/v1/brand` с телом `{"name": "Toyota", "country": "Япония"}` → **201 Created**:
+
+  ![POST /brand → 201](docs/screenshots/07-brand-post-201.png)
+
+- `POST /api/v1/brand` с пустым `name` (`{"name": "", "country": "Япония"}`) → **400 Bad Request** (`name should not be empty`):
+
+  ![POST /brand с пустым name → 400](docs/screenshots/08-brand-post-400.png)
+
 ## Промпты, которые я писал агенту
 
 ### Промпт 1 — план (составляю сам)
